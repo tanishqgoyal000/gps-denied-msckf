@@ -1,0 +1,66 @@
+# Settings for your 200 m flight. Values marked CHECK are guesses carried over from vio_fusion.py.
+data:
+  images: ./images                    # image_0207.jpg ... image_1380.jpg
+  image_pattern: "image_{:04d}.jpg"
+  telemetry: ./images_telemetry.csv
+  raw_log: ./telemetry_raw.csv        # faster gyro and attitude; leave out if you do not have it
+  speed: 11.0                         # m/s cruise speed, or `airspeed` to use the log. Your log has no pitot reading,
+                                      # so its airspeed comes from GPS and would make the result not GPS-free
+  image_delay_s: 0.21                  # CHECK with `calibrate`: how late each picture's time stamp is
+  ground_pressure_hpa: 985.05         # before take-off, from your log
+  ground_temp_c: 27.0                 # air temperature at take-off, for height from pressure
+  columns: {}                         # only if `inspect` picks a wrong column, e.g. {airspeed: my_airspeed}
+  start: 212
+  end: 1300                           # the drone starts falling at about frame 1304
+  start_position: null                # [latitude, longitude] of the start frame; null = first GPS fix
+  max_gap_s: 3.0                      # a longer gap restarts the feature tracks
+
+camera:
+  hfov_deg: 63.4                      # CHECK: horizontal field of view from your first calibration
+  mount_yaw_deg: 173.1                # CHECK: image-up direction, clockwise from the nose
+  stabilised: false                   # true if a gimbal keeps the camera pointing straight down
+  distortion: [0, 0, 0, 0]            # OpenCV k1 k2 p1 p2, from a checkerboard calibration
+  colour_fix: true                    # green channel, minus the cast, dark corners and lens marks; map gets the same look
+  colour_frames: [212, 299]           # photos used to learn them (taken before the run starts)
+  work_width: 960                     # images are shrunk to this width for tracking
+
+tracker:
+  seed: loftr                         # loftr | sift : what picks new points (KLT always follows them)
+  seed_every: 5                       # run LoFTR seeding at most every N frames
+  max_points: 300
+  min_points: 100                     # below this, reseed and fall back to SIFT matching
+  klt_window: 21
+  magsac_px: 2.0
+
+satellite:
+  enabled: true
+  image: ./map.png                    # north-up image
+  bounds: ./map.yaml                  # written by `python run.py map`
+  matcher: loftr                      # loftr | sift
+  every: 10                           # try a match every N frames (10 = about every 2 s)
+  mode: points                        # points | position
+  use_confidence: true
+  min_inliers: 15
+  margin: 1.35                        # how much wider the map view is than the camera view
+
+device: auto                          # auto | cpu | mps | cuda
+
+filter:
+  window: 12                          # saved camera poses
+  pixel_sigma: 2.0                    # KLT noise, px at work_width (set above the raw noise: errors in one track are related)
+  airspeed_sigma: 0.7                 # m/s per sqrt(s), gusts and sideslip
+  wind_walk: 0.05                     # m/s per sqrt(s)
+  wind_sigma0: 4.0                    # m/s, starting uncertainty
+  rotation_sigma_deg: 0.3             # per frame
+  gyro_bias_sigma_deg: 0.2            # deg/s, starting uncertainty
+  tilt_sigma_deg: 1.0                 # autopilot roll and pitch
+  baro_sigma: 1.0                     # m
+  baro_walk: 0.3                      # m per sqrt(s), ground height and pressure changes
+  heading_sigma0_deg: 4.0             # first compass reading
+  mount_sigma_deg: 3.0
+  ground_sigma0: 5.0                  # m, error of the starting height (also absorbs field-of-view error)
+  terrain_sigma: 4.0                  # m, trees and buildings around the ground level
+  sat_pixel_sigma: 2.0                # px at 512 wide
+  sat_match_sigma: 0.7                # m, divided by the confidence score
+  map_shift_sigma: 1.0                # m
+  map_shift_time_s: 60.0
